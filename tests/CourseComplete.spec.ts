@@ -2841,7 +2841,12 @@ test('Complete course end-to-end', async ({ page }) => {
 
   // Step 3: Search and open the course
   await page.goto(HOME_URL);
-  await page.waitForLoadState('networkidle');
+  // domcontentloaded, NOT networkidle: the authenticated home keeps polling
+  // (ads/analytics/live widgets) and rarely goes fully idle, so a bare
+  // waitForLoadState('networkidle') hit the 60s ceiling and failed the whole
+  // run. Wait for the DOM, then give networkidle a short best-effort window.
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
   await page.waitForTimeout(1500);
 
   // Fresh users must finish onboarding before courses unlock — do it if prompted.

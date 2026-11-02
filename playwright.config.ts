@@ -127,7 +127,8 @@ export default defineConfig({
     // 2026-09-08 — see archive/README.md. Its areas are all covered by the
     // dedicated specs, and its failures were test rot, not product defects.
     // Layer 1 — UI / E2E tests. Excludes API and monitor.
-    { name: 'Chrome', testIgnore: ['**/api/**', '**/monitor/**', '**/SphereCase.spec.ts', ...signupIgnore], use: { ...devices['Desktop Chrome'] } },
+    // api-staging has its own config (playwright.api-staging.config.ts) — never run it here.
+    { name: 'Chrome', testIgnore: ['**/api/**', '**/api-staging/**', '**/monitor/**','**/SphereCase.spec.ts', ...signupIgnore], use: { ...devices['Desktop Chrome'] } },
     // Other browsers — a cross-browser subset (public pages, login, search,
     // logged-out access), not the whole suite. Their own launchOptions: the
     // shared `args` above are Chrome-only flags.

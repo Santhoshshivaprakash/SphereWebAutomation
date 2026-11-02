@@ -20,6 +20,7 @@
  */
 // Pull in Playwright's test runner, its assertion library, and the three types we annotate with.
 import { generateTestEmail, recordCreatedEmail } from './helpers/yopmail';
+import { sel } from './selectors';
 import { test, expect, Page, BrowserContext, Locator } from '@playwright/test';
 // Node's file-system module — used to write the generated email and the saved session to disk.
 import * as fs from 'fs';
@@ -105,7 +106,7 @@ async function goToCreateAccount(page: Page) {
 // Selects a language radio button by its position (0 = first, 1 = second). Returns whether it worked.
 async function selectLanguageByIndex(page: Page, idx: 0 | 1): Promise<boolean> {
   // Grab the Material radio button at that position.
-  const wrapper = page.locator('mat-radio-button').nth(idx);
+  const wrapper = page.locator(sel.createAccount.radioButton).nth(idx);
   // Wait up to 5 seconds for it to appear on screen.
   await wrapper.waitFor({ state: 'visible', timeout: 5000 });
   // Scroll it into view if it's off-screen.
@@ -117,12 +118,12 @@ async function selectLanguageByIndex(page: Page, idx: 0 | 1): Promise<boolean> {
   await page.waitForTimeout(600);
 
   // Find the real <input type="radio"> underneath — that's what actually holds the checked state.
-  const input = page.locator('input[type="radio"]').nth(idx);
+  const input = page.locator(sel.createAccount.radioNative).nth(idx);
   // If it's now checked, we're done — return success.
   if (await input.isChecked().catch(() => false)) return true;
 
   // ── Attempt 2: click the inner ripple element, which is what Material binds its handler to.
-  const mdcRadio = wrapper.locator('.mdc-radio').first();
+  const mdcRadio = wrapper.locator(sel.createAccount.mdcRadio).first();
   // Only try this if that inner element actually exists.
   if (await mdcRadio.isVisible().catch(() => false)) {
     // Click it, ignoring clickability checks.
@@ -136,7 +137,7 @@ async function selectLanguageByIndex(page: Page, idx: 0 | 1): Promise<boolean> {
   // ── Attempt 3: drive the DOM directly inside the browser, bypassing the UI entirely.
   await page.evaluate((targetIdx: number) => {
     // Find every radio input on the page.
-    const inputs = document.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    const inputs = document.querySelectorAll<HTMLInputElement>(sel.createAccount.radioNative);
     // Make sure the one we want exists.
     if (inputs[targetIdx]) {
       // Click it natively.
@@ -164,7 +165,7 @@ async function advancePastLanguageScreen(page: Page) {
   // in Hindi ("अंग्रेजी" = English), and a reordered list would otherwise silently
   // sign the user up in Hindi, breaking every English selector downstream.
   // Find the radio whose text says "English" in either language.
-  const english = page.locator('mat-radio-button')
+  const english = page.locator(sel.createAccount.radioButton)
     .filter({ hasText: /english|अंग्रेजी/i })
     .first();
   // Did we find it within 3 seconds?
@@ -191,7 +192,7 @@ async function advancePastLanguageScreen(page: Page) {
 function formInputs(page: Page): Locator {
   // Exclude radios (the language + login-method controls), hidden fields (Angular internals),
   // and password fields — so the same helper returns exactly 3 inputs on every screen.
-  return page.locator('input:not([type="radio"]):not([type="hidden"]):not([type="password"])');
+  return page.locator(sel.createAccount.textField);
 }
 
 // Empties the form so a test starts from a known-blank state.
@@ -220,13 +221,13 @@ async function isOnTerms(page: Page): Promise<boolean> {
   // (staging shows "मना करें" / "स्वीकार करना"), so an English-only name match
   // reports "not on the terms page" on a page that plainly is.
   // Look for a Decline button — by CSS class first, by name in either language second.
-  const hasDecline = await page.locator('button.decline-btn')
+  const hasDecline = await page.locator(sel.createAccount.declineTnc)
     .or(page.getByRole('button', { name: /^decline$|^मना/i }))
     .first().isVisible({ timeout: 2000 }).catch(() => false);
   // No Decline button means this isn't the terms screen.
   if (!hasDecline) return false;
   // Now look for its partner, the Accept button.
-  const hasAccept = await page.locator('button.accept-btn')
+  const hasAccept = await page.locator(sel.createAccount.acceptTnc)
     .or(page.getByRole('button', { name: /^accept$|^स्वीकार|^सहमत/i }))
     .first().isVisible({ timeout: 1000 }).catch(() => false);
   // Only both buttons together prove we're on the real terms screen.
@@ -237,7 +238,7 @@ async function isOnTerms(page: Page): Promise<boolean> {
 async function isAlreadyExistsToast(page: Page): Promise<boolean> {
   // Find the toast/snackbar, matching any of the four shapes the app might use.
   const toast = page.locator(
-    'mat-snack-bar-container, [role="alert"], [class*="snackbar"], [class*="toast"]'
+    sel.createAccount.toast
   ).first();
   // No toast on screen within 2 seconds → nothing was rejected.
   if (!(await toast.isVisible({ timeout: 2000 }).catch(() => false))) return false;
@@ -382,21 +383,21 @@ async function fetchOtpFromYopmailUI(
 
     // Dismiss cookie consent if it shows
     // Look for any of three consent-button shapes.
-    const consent = page.locator('button:has-text("Accept"), .fc-cta-consent, #cookieConsent button').first();
+    const consent = page.locator(sel.createAccount.cookieConsent).first();
     // Click it if it's there; ignore failures since it's optional.
     if (await consent.isVisible().catch(() => false)) await consent.click().catch(() => {});
 
     // Type the inbox name into yopmail's search box.
-    await page.locator('input#login').fill(inboxName);
+    await page.locator(sel.yopmail.loginInput).fill(inboxName);
     // Press Enter to open that inbox.
-    await page.locator('input#login').press('Enter');
+    await page.locator(sel.yopmail.loginInput).press('Enter');
     // Wait for the inbox page to load.
     await page.waitForLoadState('domcontentloaded');
 
     // yopmail renders the message LIST inside one iframe…
-    const inboxFrame = page.frameLocator('#ifinbox');
+    const inboxFrame = page.frameLocator(sel.yopmail.inboxFrame);
     // …and the message BODY inside another.
-    const mailFrame  = page.frameLocator('#ifmail');
+    const mailFrame  = page.frameLocator(sel.yopmail.mailFrame);
 
     // Poll the inbox until the mail arrives or we run out of attempts.
     for (let attempt = 1; attempt <= retries; attempt++) {
@@ -405,13 +406,13 @@ async function fetchOtpFromYopmailUI(
         // Refresh counts as a yopmail request, so it goes through the gate too.
         await yopmailGate();
         // Click yopmail's refresh button; ignore if it's not clickable.
-        await page.locator('#refresh').click().catch(() => {});
+        await page.locator(sel.yopmail.refresh).click().catch(() => {});
         // Wait before reading again.
         await page.waitForTimeout(delay);
       }
 
       // Find the message rows inside the inbox iframe.
-      const messages = inboxFrame.locator('button.lm, div.m');
+      const messages = inboxFrame.locator(sel.yopmail.message);
       // Count them (0 if the locator fails).
       const count = await messages.count().catch(() => 0);
       // Log what we saw.
@@ -581,7 +582,7 @@ export async function fetchOtp(
 // Types the code into the OTP screen, handling both single-box and one-box-per-digit layouts.
 export async function enterOtp(page: Page, otp: string): Promise<void> {
   // Find the OTP field(s) by their id.
-  const fields = page.locator('input#code');
+  const fields = page.locator(sel.createAccount.otpField);
   // Wait up to 15 seconds for the first one to appear.
   await fields.first().waitFor({ state: 'visible', timeout: 15000 });
 
@@ -639,7 +640,7 @@ test.describe.serial('Step 1: Select Language', () => {
     // Navigate (absorbing a login redirect if one happens).
     await goToCreateAccount(sharedPage);
     // Count the language radio buttons on screen.
-    const count = await sharedPage.locator('mat-radio-button').count();
+    const count = await sharedPage.locator(sel.createAccount.radioButton).count();
     // There must be at least two languages offered.
     expect(count).toBeGreaterThanOrEqual(2);
     // Log how many we found.
@@ -651,7 +652,7 @@ test.describe.serial('Step 1: Select Language', () => {
     // The "Select language" heading must be on screen.
     await expect(sharedPage.getByText(hiAlso(/select language/i)).first()).toBeVisible();
     // Find the logo by its alt text, either spelling.
-    const logo = sharedPage.locator('img[alt*="logo" i], img[alt*="aastrika" i]').first();
+    const logo = sharedPage.locator(sel.createAccount.logo).first();
     // It must be visible too.
     await expect(logo).toBeVisible();
     // Log success.
@@ -693,9 +694,9 @@ test.describe.serial('Step 1: Select Language', () => {
     // Select English (Hindi is currently selected from the previous test).
     await selectLanguageByIndex(sharedPage, 0);
     // Read the first radio's checked state.
-    const r0 = await sharedPage.locator('input[type="radio"]').nth(0).isChecked();
+    const r0 = await sharedPage.locator(sel.createAccount.radioNative).nth(0).isChecked();
     // Read the second radio's checked state.
-    const r1 = await sharedPage.locator('input[type="radio"]').nth(1).isChecked();
+    const r1 = await sharedPage.locator(sel.createAccount.radioNative).nth(1).isChecked();
     // English must now be on…
     expect(r0).toBe(true);
     // …and Hindi must have turned off.
@@ -924,7 +925,7 @@ test.describe.serial('Step 3: Full Signup — OTP Path', () => {
     // No wording matched — fall back to structure: per-digit boxes are unmistakably an OTP screen.
     if (!otpVisible) {
       // Count inputs that hold exactly one character.
-      const digitBoxes = await sharedPage.locator('input[maxlength="1"]').count();
+      const digitBoxes = await sharedPage.locator(sel.createAccount.otpDigitBox).count();
       // Four or more means we're on the OTP screen after all.
       if (digitBoxes >= 4) {
         otpVisible = true;
@@ -971,7 +972,7 @@ test.describe.serial('Step 3: Full Signup — OTP Path', () => {
     await sharedPage.bringToFront();
     // Re-find the per-digit boxes. Some builds render them WITHOUT the #code id that enterOtp used,
     // so we fill them again here; re-filling an already-correct field is harmless.
-    const otpDigitBoxes = sharedPage.locator('input[maxlength="1"]');
+    const otpDigitBoxes = sharedPage.locator(sel.createAccount.otpDigitBox);
     // How many boxes are there?
     const boxCount = await otpDigitBoxes.count();
 
@@ -1333,7 +1334,7 @@ test.describe.serial('Step 5: New user signs up and ACCEPTS the T&C', () => {
     // the button was never found and the T&C was never accepted there. The
     // accept-btn / decline-btn classes are the same in every language.
     // Find Accept by CSS class first, falling back to its name in either language.
-    const acceptBtn = tcPage.locator('button.accept-btn')
+    const acceptBtn = tcPage.locator(sel.createAccount.acceptTnc)
       .or(tcPage.getByRole('button', { name: /^accept$|^स्वीकार|^सहमत/i }))
       .first();
     // It must be on screen within 8 seconds.

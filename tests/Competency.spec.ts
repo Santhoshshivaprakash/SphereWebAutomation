@@ -45,8 +45,14 @@ const BASE_URL = process.env.BASE_URL ?? 'https://sphere.aastrika.org';
 // The competency dashboard.
 const COMPETENCY_URL    = `${BASE_URL}/app/user/competency`;
 
-// Safety ceiling — stops an infinite climb if the app never reports completion.
-const MAX_LEVELS            = 10;
+// A competency has FIVE levels (same as CompleteCompetency.spec.ts). The ceiling
+// was 10, which generated "Complete Level 6..10" tests: after Level 5 the
+// dashboard offers a DIFFERENT competency's Re-Assess, and openNextAssessment()
+// — which takes no target level — opened it, ran a full quiz and FAILED Level 6
+// (then 7..10 skipped). Capping at 5 stops the climb at the real top, and the
+// Passbook test still runs. If a competency ever has fewer than 5 levels the
+// non-existent ones skip cleanly (openNextAssessment returns ok:false).
+const MAX_LEVELS            = 5;
 
 // The preferred Gemini model.
 const GEMINI_PRIMARY     = 'gemini-2.5-flash';

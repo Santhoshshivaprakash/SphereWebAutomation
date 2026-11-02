@@ -1,0 +1,18 @@
+{
+  "_comment": "IDs captured from the portal-staging HAR (Infection Prevention course). Update if content is republished.",
+  "orgId": "0132317968766894088",
+  "rootOrg": "aastar",
+  "course": {
+    "courseId": "do_113789659935694848169",
+    "batchId": "0139655823258501124",
+    "name": "Infection Prevention",
+    "leafNodesCount": 17
+  },
+  "content": {
+    "pdf": "do_113789662624120832173",
+    "video": "do_113789667004669952174",
+    "practiceQuiz": "do_113789669472305152179",
+    "finalAssessment": "do_113789690085023744190"
+  },
+  "invalidContentId": "do_000000000000000000000"
+}

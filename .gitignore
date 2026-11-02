@@ -59,3 +59,7 @@ regression-results/
 
 # CI reports downloaded from GitHub Actions (npm run reports:pull)
 /ci-reports/
+
+# k6 load tests: account pool + run output
+/load/accounts.csv
+/load/reports/

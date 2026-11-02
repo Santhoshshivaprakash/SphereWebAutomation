@@ -1,0 +1,3 @@
+email,password
+# one staging test account per line — one per virtual user is ideal
+# loadtest001@yopmail.com,ChangeMe@123

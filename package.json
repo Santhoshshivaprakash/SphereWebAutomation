@@ -18,6 +18,16 @@
     "test:ui": "playwright test --project=Chrome",
     "test:api": "playwright test --project=api",
     "test:monitor": "playwright test --project=monitor",
+    "test:api-staging": "playwright test -c playwright.api-staging.config.ts",
+    "test:api-staging:list": "playwright test -c playwright.api-staging.config.ts --list",
+    "//load": "── Load tests (k6, STAGING only — see docs/LOAD-TESTING.md) ──",
+    "load:smoke": "node load/run.mjs journey smoke",
+    "load:endpoints:smoke": "node load/run.mjs endpoints smoke",
+    "load:journey": "node load/run.mjs journey load",
+    "load:endpoints": "node load/run.mjs endpoints load",
+    "load:stress": "node load/run.mjs journey stress",
+    "load:spike": "node load/run.mjs journey spike",
+    "load:soak": "node load/run.mjs journey soak",
     "//runners": "── Headline runners (competency & course completion) ──",
     "run:complete-competency": "cross-env BASE_URL=https://sphere.aastrika.org playwright test tests/CompleteCompetency.spec.ts --headed",
     "run:course": "node scripts/run-course.mjs",
@@ -78,7 +88,8 @@
     "@types/node": "^25.9.1",
     "cross-env": "^10.1.0",
     "easy-yopmail": "^5.2.2",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "zod": "^3.25.76"
   },
   "dependencies": {
     "dotenv": "^17.4.2",

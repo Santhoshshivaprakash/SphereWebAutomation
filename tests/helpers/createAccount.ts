@@ -7,6 +7,7 @@ import * as path from 'path';
 // The yopmail OTP reader and the random-address generator.
 import { fetchOtpFromYopmail, generateRandomYopmail } from './yopmail';
 import { hiAlso } from './i18n';
+import { sel } from '../selectors';
 
 // Which environment to sign up on.
 const BASE_URL = process.env.BASE_URL ?? 'https://sphere.aastrika.org';
@@ -104,8 +105,8 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
 
   // Step 2: pick the create-account radio (handles both render variants)
   // Material's auto-generated ids shift between builds, so try both known ones.
-  const radio1 = page.locator('(//input[@id="mat-radio-2-input"])[1]');
-  const radio2 = page.locator('(//input[@id="mat-radio-3-input"])[1]');
+  const radio1 = page.locator(sel.createAccount.createAccountRadioA);
+  const radio2 = page.locator(sel.createAccount.createAccountRadioB);
   // Use whichever exists. `count() > 0` means "is present in the DOM".
   if (await radio1.count() > 0) {
     await radio1.click();
@@ -120,19 +121,19 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
   await page.waitForTimeout(3000);
 
   // Step 3: pick English
-  await page.locator('input#mat-radio-2-input').click();
+  await page.locator(sel.createAccount.englishRadio).click();
   // Advance to the registration form.
   await page.getByRole('button', { name: hiAlso(/Next/i) }).click();
 
   // Step 4: registration form
-  await page.locator('input#firstname').fill(firstName);
-  await page.locator('input#lastname').fill(lastName);
+  await page.locator(sel.createAccount.firstName).fill(firstName);
+  await page.locator(sel.createAccount.lastName).fill(lastName);
   // Keep a handle on the email field so we can read it back.
-  const emailField = page.locator('input#email-field');
+  const emailField = page.locator(sel.createAccount.email);
   await emailField.fill(email);
   // Confirm the value actually stuck before submitting — a truncated email would be hard to debug later.
   await expect(emailField).toHaveValue(email);
-  await page.locator('input#mat-radio-6-input').click(); // By password
+  await page.locator(sel.createAccount.byPasswordRadio).click(); // By password
   // Submit the form.
   await page.getByRole('button', { name: hiAlso(/Next/i) }).click();
 
@@ -141,9 +142,9 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
   await page.getByRole('button', { name: hiAlso(/Confirm name/i) }).click();
 
   // Step 6: password
-  await page.locator('input#password-field').fill(password);
+  await page.locator(sel.createAccount.password).fill(password);
   // The confirmation box must match.
-  await page.locator('input#confpassword-field').fill(password);
+  await page.locator(sel.createAccount.confirmPassword).fill(password);
   await page.getByRole('button', { name: hiAlso(/Next/i) }).click();
   // Give the backend time to create the account and send the verification mail.
   await page.waitForTimeout(5000);
@@ -152,7 +153,7 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
   // Read the real code out of the yopmail inbox, in the second tab.
   const otp = await fetchOtpFromYopmail(yopmailPage, email);
   // The OTP box on the signup screen.
-  const otpField = page.locator("(//input[@id='code'])[1]");
+  const otpField = page.locator(sel.createAccount.otpFieldXpath);
   // Type the code.
   await otpField.fill(otp);
   // Enter submits it.
@@ -160,7 +161,7 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
 
   // Step 9: accept terms
   // Tick the consent checkbox — Accept is gated on it.
-  await page.locator('input#mat-mdc-checkbox-1-input').check();
+  await page.locator(sel.createAccount.tncCheckbox).check();
   // Let the button enable.
   await page.waitForTimeout(2000);
   // Accept the terms.
@@ -170,7 +171,7 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
 
   // Step 10: nav to account (responsive)
   // On narrow layouts the nav collapses behind a hamburger icon.
-  const menuIcon = page.locator("img[alt='menu']");
+  const menuIcon = page.locator(sel.createAccount.menuIcon);
   // Use whichever navigation the current layout offers.
   if (await menuIcon.isVisible()) {
     await menuIcon.click();
@@ -182,24 +183,24 @@ export async function createSphereAccount(input: CreateAccountInput): Promise<Cr
 
   // Step 11: profile
   // Date of birth — year, month, day.
-  await page.locator('select#year').selectOption(fullProfile.birthYear);
-  await page.locator('select#month').selectOption(fullProfile.birthMonth);
-  await page.locator('select#date').selectOption(fullProfile.birthDate);
+  await page.locator(sel.createAccount.dobYear).selectOption(fullProfile.birthYear);
+  await page.locator(sel.createAccount.dobMonth).selectOption(fullProfile.birthMonth);
+  await page.locator(sel.createAccount.dobDate).selectOption(fullProfile.birthDate);
   // Country.
-  await page.locator('select#country').selectOption(fullProfile.country);
+  await page.locator(sel.createAccount.country).selectOption(fullProfile.country);
   // Advance to the next onboarding screen.
-  await page.locator('button#next-btn').click();
+  await page.locator(sel.createAccount.nextBtn).click();
 
   // Click the first card in the content area — an unlabelled tile, so it's addressed positionally.
-  await page.locator("//div[@class='content']//div[1]//div[1]").click();
+  await page.locator(sel.createAccount.backgroundFirstCard).click();
 
   // Professional details: role, registration number, organisation type and name.
-  await page.locator('select#profession').selectOption(fullProfile.profession);
-  await page.locator("input[placeholder='RN/RM Number']").fill(fullProfile.rnRmNumber);
-  await page.locator('select#orgType').selectOption(fullProfile.orgType);
-  await page.locator("input[placeholder='Organization Name']").fill(fullProfile.organization);
+  await page.locator(sel.createAccount.profession).selectOption(fullProfile.profession);
+  await page.locator(sel.createAccount.rnRmNumber).fill(fullProfile.rnRmNumber);
+  await page.locator(sel.createAccount.orgType).selectOption(fullProfile.orgType);
+  await page.locator(sel.createAccount.orgName).fill(fullProfile.organization);
   // Finish onboarding.
-  await page.locator('button#done-btn').click();
+  await page.locator(sel.createAccount.doneBtn).click();
   // Give the profile save time to complete.
   await page.waitForTimeout(8000);
 

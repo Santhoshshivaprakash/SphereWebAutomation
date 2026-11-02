@@ -100,16 +100,37 @@ async function safeScroll(locator: any): Promise<boolean> {
 // ══════════════════════════════════════════════════════════════════
 // PUBLIC PAGE — FULL ELEMENT COVERAGE
 // ══════════════════════════════════════════════════════════════════
-test.describe('Public Page - Complete Element Coverage', () => {
+test.describe.serial('Public Page - Complete Element Coverage', () => {
 
-  // Runs before every test: fresh page, fresh navigation.
-  test.beforeEach(async ({ page }) => {
-    // Open the public home page.
+  // ONE page for the whole file. The public home is loaded ONCE here and every
+  // test asserts against it, instead of reloading before each of 60+ tests —
+  // that per-test reload was the bulk of this file's runtime. Tests that click
+  // away are brought back by the beforeEach guard below (a no-op for the
+  // read-only majority). describe.serial keeps them in order.
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage();
+    // Open the public home page once.
     await page.goto(PUBLIC_URL);
     // Only wait for the HTML — not networkidle, which this ad-heavy page rarely reaches.
     await page.waitForLoadState('domcontentloaded');
     // Log the URL so a wrong environment is obvious in the report.
-    console.log('✅ Page loaded:', page.url());
+    console.log('✅ Page loaded once:', page.url());
+  });
+
+  test.afterAll(async () => {
+    await page.close().catch(() => {});
+  });
+
+  // Re-navigate ONLY when a previous test left the public home (opened a course,
+  // "View All", a modal that routed away, …). The read-only tests skip this, so
+  // they never reload — which is the whole point.
+  test.beforeEach(async () => {
+    if (!page.url().includes('/public/home')) {
+      await page.goto(PUBLIC_URL);
+      await page.waitForLoadState('domcontentloaded');
+    }
   });
 
   // ────────────────────────────────────────────────────────────────
@@ -118,7 +139,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Header', () => {
 
     // TEST 1 — the site is branded, not a blank shell.
-    test('Aastrika Sphere logo is visible', async ({ page }) => {
+    test('Aastrika Sphere logo is visible', async () => {
       // Three alternatives: alt text, a logo class, or the Angular nav-bar's own image.
       const logo = page.locator('img[alt*="logo"], [class*="logo"], ws-app-public-nav-bar img').first();
       // hard — a missing logo fails.
@@ -127,7 +148,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the login entry point opens and closes cleanly.
-    test('Log in button is visible and clickable - closes modal after', async ({ page }) => {
+    test('Log in button is visible and clickable - closes modal after', async () => {
       // Matched through tr(), so it works on the Hindi build too.
       const loginBtn = page.getByRole('button', { name: tr('Log in') }).first();
       // It must be on screen…
@@ -161,7 +182,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Hero Banner', () => {
 
     // TEST 1 — the value proposition renders.
-    test('"Access free Healthcare courses" heading is visible', async ({ page }) => {
+    test('"Access free Healthcare courses" heading is visible', async () => {
       // Pattern A: above the fold, so no scroll is needed.
       const heading = page.getByText(tr('Access free Healthcare courses')).first();
       await expect(heading).toBeVisible();
@@ -169,7 +190,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the supporting line.
-    test('"Learn at your own pace & Get Certified" subtext is visible', async ({ page }) => {
+    test('"Learn at your own pace & Get Certified" subtext is visible', async () => {
       // The & in this label is exactly why tr() escapes before building the regex.
       const subtext = page.getByText(tr('Learn at your own pace & Get Certified')).first();
       await expect(subtext).toBeVisible();
@@ -177,7 +198,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the signup prompt.
-    test('"New User?" text is visible', async ({ page }) => {
+    test('"New User?" text is visible', async () => {
       // The ? here would be a regex quantifier if tr() didn't escape it.
       const newUserText = page.getByText(tr('New User?')).first();
       await expect(newUserText).toBeVisible();
@@ -185,7 +206,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — the primary call to action navigates.
-    test('Create Account button is visible and clickable', async ({ page }) => {
+    test('Create Account button is visible and clickable', async () => {
       // The hero's Create Account button.
       const createBtn = page.getByRole('button', { name: tr('Create Account') }).first();
       // Visible…
@@ -203,7 +224,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 5 — content on a rotating carousel slide.
-    test('CNE Hours banner - "Check out courses with CNE Hours" is visible', async ({ page }) => {
+    test('CNE Hours banner - "Check out courses with CNE Hours" is visible', async () => {
       // This lives on a rotating hero-carousel slide that may not be active
       // when the check runs — treat as a soft check.
       // Bilingual regex written inline here rather than through tr().
@@ -215,7 +236,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 6 — the button on that same rotating slide.
-    test('CNE Hours banner - "View courses" button is clickable', async ({ page }) => {
+    test('CNE Hours banner - "View courses" button is clickable', async () => {
       // As a real button if there is one, else as a text node.
       const viewCoursesBtn = page.getByRole('button', { name: /view courses|पाठ्यक्रम देखें/i })
         .or(page.getByText(/view courses|पाठ्यक्रम देखें/i)).first();
@@ -233,7 +254,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 7 — the carousel indicators are interactive.
-    test('Banner carousel dots are visible and clickable', async ({ page }) => {
+    test('Banner carousel dots are visible and clickable', async () => {
       // Three shapes: a dot class, a carousel-indicator class, or the ARIA tab role.
       const dots = page.locator('[class*="dot"], [class*="carousel-indicator"], [role="tab"]');
       // How many did we find?
@@ -262,7 +283,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Stats Row', () => {
 
     // TEST 1 — learners onboarded. Two hard assertions: label AND exact number.
-    test('"310,000+ Learners onboarded" stat is visible', async ({ page }) => {
+    test('"310,000+ Learners onboarded" stat is visible', async () => {
       // The translated label.
       const stat = page.getByText(tr('Learners onboarded')).first();
       // Below the fold, so scroll first. This is pattern B, the file's most common shape.
@@ -277,7 +298,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — number of courses.
-    test('"490+ Number of courses" stat is visible', async ({ page }) => {
+    test('"490+ Number of courses" stat is visible', async () => {
       const stat = page.getByText(tr('Number of courses')).first();
       await stat.scrollIntoViewIfNeeded();
       await expect(stat).toBeVisible();
@@ -288,7 +309,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — CNE hours.
-    test('"57.5 CNE Hours" stat is visible', async ({ page }) => {
+    test('"57.5 CNE Hours" stat is visible', async () => {
       const stat = page.getByText(tr('CNE Hours')).first();
       await stat.scrollIntoViewIfNeeded();
       await expect(stat).toBeVisible();
@@ -299,7 +320,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — certificates issued.
-    test('"400,000+ Total certificate issued" stat is visible', async ({ page }) => {
+    test('"400,000+ Total certificate issued" stat is visible', async () => {
       const stat = page.getByText(tr('Total certificate issued')).first();
       await stat.scrollIntoViewIfNeeded();
       await expect(stat).toBeVisible();
@@ -317,7 +338,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Top Courses Section', () => {
 
     // TEST 1 — the section heading.
-    test('"TOP COURSES" heading is visible', async ({ page }) => {
+    test('"TOP COURSES" heading is visible', async () => {
       // Matched through tr(); the i flag also absorbs any CSS-driven case change.
       const heading = page.getByText(tr('TOP COURSES')).first();
       await heading.scrollIntoViewIfNeeded();
@@ -326,7 +347,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the section's View All link navigates.
-    test('"View All" link in Top Courses is visible and clickable', async ({ page }) => {
+    test('"View All" link in Top Courses is visible and clickable', async () => {
       // `.first()` takes the FIRST View All on the page — this section's. The CNE
       // section's test below takes .nth(1) for the same reason.
       const viewAll = page.getByText(tr('View All')).first();
@@ -342,7 +363,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the carousel actually populated from the content API.
-    test('Top course cards are visible', async ({ page }) => {
+    test('Top course cards are visible', async () => {
       // Scroll the section into view, which also triggers its lazy load.
       await page.getByText(tr('TOP COURSES')).first().scrollIntoViewIfNeeded();
       // The Angular component's own tag name first — the most stable handle available,
@@ -355,7 +376,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — the badges learners use to spot certified courses.
-    test('Top course cards show Certificate badge', async ({ page }) => {
+    test('Top course cards show Certificate badge', async () => {
       // Scroll to trigger the lazy load.
       await page.getByText(tr('TOP COURSES')).first().scrollIntoViewIfNeeded();
       // Bilingual inline regex — प्रमाणपत्र is Hindi for "certificate".
@@ -373,7 +394,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 5 — star ratings.
-    test('Top course cards show star ratings', async ({ page }) => {
+    test('Top course cards show star ratings', async () => {
       await page.getByText(tr('TOP COURSES')).first().scrollIntoViewIfNeeded();
       // Two class shapes.
       const ratings = page.locator('[class*="rating"], [class*="star"]');
@@ -385,7 +406,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 6 — an individual card opens.
-    test('First top course card is clickable', async ({ page }) => {
+    test('First top course card is clickable', async () => {
       await page.getByText(tr('TOP COURSES')).first().scrollIntoViewIfNeeded();
       // Component tag first, class as fallback.
       const firstCard = page.locator('ws-web-course-card, [class*="course-card"]').first();
@@ -406,7 +427,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('CNE Courses Section', () => {
 
     // TEST 1 — the section heading. The only unconditional assertion in this group.
-    test('"CNE COURSES" heading is visible', async ({ page }) => {
+    test('"CNE COURSES" heading is visible', async () => {
       // Matched through tr().
       const heading = page.getByText(tr('CNE COURSES')).first();
       await heading.scrollIntoViewIfNeeded();
@@ -415,7 +436,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the SECOND View All on the page belongs to this section.
-    test('"View All" link in CNE Courses is clickable', async ({ page }) => {
+    test('"View All" link in CNE Courses is clickable', async () => {
       // Get every View All link…
       const headings = page.getByText(tr('View All'));
       // …and count them.
@@ -435,7 +456,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the accredited-course carousel populated.
-    test('CNE course cards are visible', async ({ page }) => {
+    test('CNE course cards are visible', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Component tag first, class as fallback.
       const cards = page.locator('ws-web-course-card, [class*="course-card"]');
@@ -446,7 +467,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — the CNE-hours badges, the whole point of this section.
-    test('CNE course cards show CNE hours badge', async ({ page }) => {
+    test('CNE course cards show CNE hours badge', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Either a cne-prefixed class, or the literal text "CNE:".
       const cneBadges = page.locator('[class*="cne"]').or(page.getByText(/CNE:/));
@@ -457,7 +478,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 5 — the carousel's next arrow.
-    test('CNE section carousel right arrow is clickable', async ({ page }) => {
+    test('CNE section carousel right arrow is clickable', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Three shapes; `.last()` because the previous/next pair share these classes.
       const rightArrow = page.locator('[class*="next"], [aria-label*="next"], button[class*="arrow"]').last();
@@ -470,7 +491,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 6 — a specific accredited course, matched by exact title.
-    test('First CNE course card is clickable - "Normal Labour & Birth and AMTSL"', async ({ page }) => {
+    test('First CNE course card is clickable - "Normal Labour & Birth and AMTSL"', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Course titles are NOT translated by the platform, so no tr() here.
       const courseLink = page.getByText('Normal Labour & Birth and AMTSL').first();
@@ -487,7 +508,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 7 — a second named course, same shape as test 6.
-    test('Second CNE course card is clickable - "Integrated Sexual and Reproductive Health"', async ({ page }) => {
+    test('Second CNE course card is clickable - "Integrated Sexual and Reproductive Health"', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Again an exact, untranslated title.
       const courseLink = page.getByText('Integrated Sexual and Reproductive Health (ISRH)').first();
@@ -502,7 +523,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 8 — the accrediting body's badge.
-    test('Partner logos - Indian Nursing Council badge visible', async ({ page }) => {
+    test('Partner logos - Indian Nursing Council badge visible', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Exact organisation name.
       const badge = page.getByText('Indian Nursing Council').first();
@@ -516,7 +537,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 9 — the second accreditor's badge, same shape.
-    test('Partner logos - UNFPA badge visible', async ({ page }) => {
+    test('Partner logos - UNFPA badge visible', async () => {
       await page.getByText(tr('CNE COURSES')).first().scrollIntoViewIfNeeded();
       // Exact name.
       const badge = page.getByText('UNFPA').first();
@@ -535,7 +556,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Trusted By Section', () => {
 
     // TEST 1 — the social-proof heading. Hard.
-    test('"Trusted By" heading is visible', async ({ page }) => {
+    test('"Trusted By" heading is visible', async () => {
       // Translated label.
       const heading = page.getByText(tr('Trusted By')).first();
       await heading.scrollIntoViewIfNeeded();
@@ -544,7 +565,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the partner count. Hard.
-    test('"50+ Partner Organizations and Growing" is visible', async ({ page }) => {
+    test('"50+ Partner Organizations and Growing" is visible', async () => {
       // The + in this label is the clearest illustration of why tr() escapes first.
       const text = page.getByText(tr('50+ Partner Organizations and Growing')).first();
       await text.scrollIntoViewIfNeeded();
@@ -553,7 +574,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — a partner logo. Soft from here to the end of the group.
-    test('Fernandez Foundation logo is visible', async ({ page }) => {
+    test('Fernandez Foundation logo is visible', async () => {
       // Text OR image: a partner mark may be an SVG with a text node or a raster with
       // alt text, and which one it is has changed between builds.
       const logo = page.getByText('FERNANDEZ').or(page.locator('img[alt*="Fernandez"]')).first();
@@ -566,7 +587,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — Manyata. Same shape.
-    test('Manyata logo is visible', async ({ page }) => {
+    test('Manyata logo is visible', async () => {
       const logo = page.getByText('MANYATA').or(page.locator('img[alt*="Manyata"]')).first();
       if (await safeScroll(logo)) {
         await expect(logo).toBeVisible();
@@ -575,7 +596,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 5 — KLE. Same shape.
-    test('KLE logo is visible', async ({ page }) => {
+    test('KLE logo is visible', async () => {
       const logo = page.getByText('KLE').or(page.locator('img[alt*="KLE"]')).first();
       if (await safeScroll(logo)) {
         await expect(logo).toBeVisible();
@@ -584,7 +605,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 6 — UNFPA. Image-only: this mark has no text form, unlike the others.
-    test('UNFPA logo is visible', async ({ page }) => {
+    test('UNFPA logo is visible', async () => {
       const logo = page.locator('img[alt*="UNFPA"], [class*="unfpa"]').first();
       if (await safeScroll(logo)) {
         await expect(logo).toBeVisible();
@@ -593,7 +614,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 7 — NQOCN. Same text-or-image shape.
-    test('NQOCN logo is visible', async ({ page }) => {
+    test('NQOCN logo is visible', async () => {
       const logo = page.getByText('NQOCN').or(page.locator('img[alt*="NQOCN"]')).first();
       if (await safeScroll(logo)) {
         await expect(logo).toBeVisible();
@@ -609,7 +630,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('How Sphere Works Section', () => {
 
     // TEST 1 — the explainer heading. Hard.
-    test('"How Sphere works" heading is visible', async ({ page }) => {
+    test('"How Sphere works" heading is visible', async () => {
       // Note the Hindi keeps the English brand name: "Sphere कैसे काम करता है".
       const heading = page.getByText(tr('How Sphere works')).first();
       await heading.scrollIntoViewIfNeeded();
@@ -618,7 +639,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the subtitle. Hard.
-    test('"In 3-simple videos" subtitle is visible', async ({ page }) => {
+    test('"In 3-simple videos" subtitle is visible', async () => {
       // The longest key in the HI map.
       const subtitle = page.getByText(
         tr('In 3-simple videos we guide you through making an account and getting certified.')
@@ -629,7 +650,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — step one's card. A HYBRID: hard on the copy, soft on the video.
-    test('Step 1 - "Register for a course" card is visible and play button works', async ({ page }) => {
+    test('Step 1 - "Register for a course" card is visible and play button works', async () => {
       // The card title.
       const registerCard = page.getByText(tr('Register for a course')).first();
       await registerCard.scrollIntoViewIfNeeded();
@@ -657,7 +678,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — step two. Same hybrid shape.
-    test('Step 2 - "Take the course" card is visible and play button works', async ({ page }) => {
+    test('Step 2 - "Take the course" card is visible and play button works', async () => {
       // The card title.
       const takeCard = page.getByText(tr('Take the course')).first();
       await takeCard.scrollIntoViewIfNeeded();
@@ -682,7 +703,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 5 — step three. Same hybrid shape.
-    test('Step 3 - "Get certified" card is visible and play button works', async ({ page }) => {
+    test('Step 3 - "Get certified" card is visible and play button works', async () => {
       // The card title.
       const getCertCard = page.getByText(tr('Get certified')).first();
       await getCertCard.scrollIntoViewIfNeeded();
@@ -713,7 +734,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Transform CTA Section', () => {
 
     // TEST 1 — the closing call to action. Hard.
-    test('"Transform your Healthcare career through Sphere!" text is visible', async ({ page }) => {
+    test('"Transform your Healthcare career through Sphere!" text is visible', async () => {
       // The trailing ! is escaped by tr().
       const heading = page.getByText(tr('Transform your Healthcare career through Sphere!')).first();
       await heading.scrollIntoViewIfNeeded();
@@ -722,7 +743,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the page's second conversion entry point.
-    test('"Start Today" button is visible and clickable', async ({ page }) => {
+    test('"Start Today" button is visible and clickable', async () => {
       // The Start Today button.
       const startBtn = page.getByRole('button', { name: tr('Start Today') }).first();
       await startBtn.scrollIntoViewIfNeeded();
@@ -747,7 +768,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Initiative and Collaboration Section', () => {
 
     // TEST 1 — the institutional-backing label. Hard.
-    test('"An initiative of" section is visible', async ({ page }) => {
+    test('"An initiative of" section is visible', async () => {
       // Stays English even in Hindi mode.
       // Note: NO tr() here. The portal does not translate this label, so matching the
       // literal string is what the page actually does — adding it to HI would misrepresent it.
@@ -758,7 +779,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the funder's logo. Soft, like every logo in this file.
-    test('Nilekani Philanthropies logo is visible', async ({ page }) => {
+    test('Nilekani Philanthropies logo is visible', async () => {
       // The same text-or-image hedge used for the Trusted By marks.
       const logo = page.getByText('NILEKANI').or(page.locator('img[alt*="Nilekani"]')).first();
       // safeScroll: absent is a clean skip, not a failure.
@@ -769,7 +790,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the second institutional label. Hard, and also untranslated.
-    test('"A collaboration with" section is visible', async ({ page }) => {
+    test('"A collaboration with" section is visible', async () => {
       // Stays English even in Hindi mode.
       // Literal match again, for the same reason as line 577.
       const label = page.getByText(hiAlso(/A collaboration with/i)).first();
@@ -779,7 +800,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — the collaborator's logo. Soft.
-    test('Societal Platform logo is visible', async ({ page }) => {
+    test('Societal Platform logo is visible', async () => {
       // Text or image.
       const logo = page.getByText('SOCIETAL').or(page.locator('img[alt*="Societal"]')).first();
       if (await safeScroll(logo)) {
@@ -796,7 +817,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Footer - Quick Links', () => {
 
     // TEST 1 — the footer column heading. Hard.
-    test('"Quick Links" heading in footer is visible', async ({ page }) => {
+    test('"Quick Links" heading in footer is visible', async () => {
       const heading = page.getByText(tr('Quick Links')).first();
       await heading.scrollIntoViewIfNeeded();
       await expect(heading).toBeVisible();
@@ -804,7 +825,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the privacy policy link. A real navigation.
-    test('"Privacy policy" link is visible and clickable', async ({ page }) => {
+    test('"Privacy policy" link is visible and clickable', async () => {
       // Translated label.
       const link = page.getByText(tr('Privacy policy')).first();
       await link.scrollIntoViewIfNeeded();
@@ -820,7 +841,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the terms link. Same shape.
-    test('"Terms of Use" link is visible and clickable', async ({ page }) => {
+    test('"Terms of Use" link is visible and clickable', async () => {
       const link = page.getByText(tr('Terms of Use')).first();
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeVisible();
@@ -840,7 +861,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Footer - Help & Contact', () => {
 
     // TEST 1 — the column heading. Hard.
-    test('"Help & Contact" heading in footer is visible', async ({ page }) => {
+    test('"Help & Contact" heading in footer is visible', async () => {
       // The & here is another reason tr() escapes before building its regex.
       const heading = page.getByText(tr('Help & Contact')).first();
       await heading.scrollIntoViewIfNeeded();
@@ -849,7 +870,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the support address. The only href in this file that IS asserted.
-    test('"support@aastrika.org" email link is visible', async ({ page }) => {
+    test('"support@aastrika.org" email link is visible', async () => {
       // Matched by the literal address — email addresses aren't translated.
       const emailLink = page.getByText('support@aastrika.org').first();
       await emailLink.scrollIntoViewIfNeeded();
@@ -863,7 +884,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the WhatsApp contact channel.
-    test('"Talk to us on WhatsApp" button is visible and clickable', async ({ page }) => {
+    test('"Talk to us on WhatsApp" button is visible and clickable', async () => {
       // The button's label, translated.
       const whatsappBtn = page.getByText(tr('Talk to us on WhatsApp')).first();
       await whatsappBtn.scrollIntoViewIfNeeded();
@@ -888,7 +909,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Footer - Additional Links & Social Icons', () => {
 
     // TEST 1 — the column heading. The only hard test in this group.
-    test('"Additional Links" heading is visible', async ({ page }) => {
+    test('"Additional Links" heading is visible', async () => {
       const heading = page.getByText(tr('Additional Links')).first();
       await heading.scrollIntoViewIfNeeded();
       await expect(heading).toBeVisible();
@@ -896,7 +917,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the foundation link.
-    test('"Aastrika Foundation" link is visible and has correct href', async ({ page }) => {
+    test('"Aastrika Foundation" link is visible and has correct href', async () => {
       // `.last()` picks the FOOTER occurrence; aastrika.org appears earlier on the page too.
       const link = page.locator('a[href*="aastrika.org"]').last();
       // Soft guard — the assertion below is unreachable when the link is absent.
@@ -909,7 +930,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — Twitter/X. Soft, and href-logging only.
-    test('Twitter/X social icon is visible and clickable', async ({ page }) => {
+    test('Twitter/X social icon is visible and clickable', async () => {
       // Covers both the old twitter.com and the new x.com domains, plus alt text.
       const twitterIcon = page.locator('a[href*="twitter"], a[href*="x.com"], img[alt*="Twitter"], img[alt*="twitter"]').first();
       // Soft guard.
@@ -922,7 +943,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — Facebook. Identical shape.
-    test('Facebook social icon is visible and clickable', async ({ page }) => {
+    test('Facebook social icon is visible and clickable', async () => {
       const fbIcon = page.locator('a[href*="facebook"], img[alt*="Facebook"]').first();
       if (await safeScroll(fbIcon)) {
         const href = await fbIcon.getAttribute('href');
@@ -931,7 +952,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 5 — Instagram. Identical shape.
-    test('Instagram social icon is visible and clickable', async ({ page }) => {
+    test('Instagram social icon is visible and clickable', async () => {
       const igIcon = page.locator('a[href*="instagram"], img[alt*="Instagram"]').first();
       if (await safeScroll(igIcon)) {
         const href = await igIcon.getAttribute('href');
@@ -940,7 +961,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 6 — LinkedIn. Identical shape.
-    test('LinkedIn social icon is visible and clickable', async ({ page }) => {
+    test('LinkedIn social icon is visible and clickable', async () => {
       const liIcon = page.locator('a[href*="linkedin"], img[alt*="LinkedIn"]').first();
       if (await safeScroll(liIcon)) {
         const href = await liIcon.getAttribute('href');
@@ -956,7 +977,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Footer - Copyright', () => {
 
     // TEST 1 — the copyright line. Hard.
-    test('Copyright text is visible', async ({ page }) => {
+    test('Copyright text is visible', async () => {
       // Same string in both languages (the site's own text, typo included).
       // Anchored on the first and last few words, with .* absorbing everything between.
       const copyright = page.getByText(/Health Systems.*Aastrika Foundation/i).first();
@@ -968,7 +989,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — the footer logo. Soft.
-    test('Aastrika Sphere footer logo is visible', async ({ page }) => {
+    test('Aastrika Sphere footer logo is visible', async () => {
       // Three fallbacks: the semantic <footer> tag, a footer class, then a logo class inside one.
       const footerLogo = page.locator('footer img, [class*="footer"] img, [class*="footer"] [class*="logo"]').first();
       // Soft guard.
@@ -986,7 +1007,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
   test.describe('Page-Wide Checks', () => {
 
     // TEST 1 — the most carefully engineered test in the file.
-    test('No broken images on the entire public page', async ({ page }) => {
+    test('No broken images on the entire public page', async () => {
       // Scroll through the whole page in steps so lazy-loaded course thumbnails
       // (loading="lazy") actually start — and finish — loading before we check.
       // Step 1: walk the whole page in 12 steps so every loading="lazy" thumbnail
@@ -1030,7 +1051,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 2 — no JavaScript errors.
-    test('No console errors on page load', async ({ page }) => {
+    test('No console errors on page load', async () => {
       // Collect them here.
       const errors: string[] = [];
       // Attach the listener before reloading, so the whole load is observed.
@@ -1052,7 +1073,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 3 — the page's de facto performance trend line.
-    test('Page loads within 10 seconds', async ({ page }) => {
+    test('Page loads within 10 seconds', async () => {
       // Start the clock.
       const start = Date.now();
       // Reload.
@@ -1068,7 +1089,7 @@ test.describe('Public Page - Complete Element Coverage', () => {
     });
 
     // TEST 4 — cheap, and a real canary.
-    test('Page title contains Sphere or Aastrika', async ({ page }) => {
+    test('Page title contains Sphere or Aastrika', async () => {
       // Read the document title.
       const title = await page.title();
       console.log('✅ Page title:', title);

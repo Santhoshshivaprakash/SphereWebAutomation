@@ -1,6 +1,6 @@
-name: Prod Journey (Sphere) — daily full journey on production
+name: Prod Journey (Sphere) — weekly full journey on production
 
-# Runs the WHOLE Sphere suite on PRODUCTION every day, in journey order, as ONE
+# Runs the WHOLE Sphere suite on PRODUCTION once a week, in journey order, as ONE
 # freshly signed-up, fully-onboarded learner:
 #
 #   public page → sign up + onboarding (positiveflow) → My Courses →
@@ -12,7 +12,7 @@ name: Prod Journey (Sphere) — daily full journey on production
 # USE_FRESH_USER=1 (run.mjs mints with positiveflow, which finishes onboarding).
 on:
   schedule:
-    - cron: '0 1 * * *'   # 01:00 UTC = 06:30 IST, daily
+    - cron: '0 1 * * 1'   # 01:00 UTC = 06:30 IST, weekly on Monday
   workflow_dispatch:
     inputs:
       course:

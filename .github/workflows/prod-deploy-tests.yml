@@ -79,6 +79,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: npx cross-env HEADLESS=true playwright test tests/create-account.spec.ts --project=Chrome
 
+      # Small per-run records for the workspace metrics dashboard (npm run metrics:pull).
+      - name: Upload run metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.job }}-${{ strategy.job-index }}-r${{ github.run_number }}-a${{ github.run_attempt }}
+          path: metrics/ci-runs/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Publish branded report
         if: always()
         uses: actions/upload-artifact@v4
@@ -161,6 +171,16 @@ jobs:
       - name: Courses follow the role (every designation)
         if: ${{ !cancelled() && steps.signup.outcome == 'success' }}
         run: npx playwright test tests/RoleCourses.spec.ts --project=Chrome
+
+      # Small per-run records for the workspace metrics dashboard (npm run metrics:pull).
+      - name: Upload run metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.job }}-${{ strategy.job-index }}-r${{ github.run_number }}-a${{ github.run_attempt }}
+          path: metrics/ci-runs/
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Upload reports + certificate
         if: always()

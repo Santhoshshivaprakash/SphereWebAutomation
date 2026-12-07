@@ -40,6 +40,8 @@ const reporters: any[] = [
   ['./reporters/brand-html-reporter.ts'], // Tarento-styled HTML → brand-reports/ on every run
   ['./reporters/run-report.ts'],          // full HTML + PDF (every step/log) → test-reports/run-reports/
   ['./reporters/email-reporter.ts'],      // no-op unless SMTP_HOST + ALERT_EMAIL_TO are set
+  ['./reporters/testcase-reporter.ts'], // test-case sheet (Suite | TC ID | Module | Description | Expected | Status) → test-reports/test-cases/
+  ['./reporters/metrics-reporter.ts', { project: 'sphere' }], // one record per run → metrics/runs/ (workspace dashboard)
 ];
 // JSON_OUT: a machine-readable result file, ON TOP of the usual reporters.
 // scripts/run.mjs sets it per environment when running BOTH, then stitches the

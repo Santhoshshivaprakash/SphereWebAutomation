@@ -153,6 +153,16 @@ jobs:
             echo "::warning title=Signed-in tests skipped on ${{ matrix.env }}::No account for ${{ matrix.env }} — add the $need secrets to run Account, My Courses, Course TOC and Competency. Public pages and API tests still ran."
           fi
           npx playwright test $specs --project=Chrome --project=api
+      # Small per-run records for the workspace metrics dashboard (npm run metrics:pull).
+      - name: Upload run metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.job }}-${{ strategy.job-index }}-r${{ github.run_number }}-a${{ github.run_attempt }}
+          path: metrics/ci-runs/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -187,6 +197,16 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Create account on ${{ matrix.env }}
         run: npx playwright test tests/create-account.spec.ts --project=Chrome
+      # Small per-run records for the workspace metrics dashboard (npm run metrics:pull).
+      - name: Upload run metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.job }}-${{ strategy.job-index }}-r${{ github.run_number }}-a${{ github.run_attempt }}
+          path: metrics/ci-runs/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,12 @@
+{
+  "_note": "Minutes a tester needs to run ONE test by hand. defaultMinutes applies unless a byFile path prefix (relative to tests/) matches; the longest prefix wins. Tune these to your real manual timings: they drive 'Manual effort saved' on the metrics dashboard.",
+  "defaultMinutes": 5,
+  "byFile": {
+    "api/": 3,
+    "monitor/": 2,
+    "positiveflow.spec.ts": 15,
+    "create-account.spec.ts": 8,
+    "CourseComplete.spec.ts": 20,
+    "CompleteCompetency.spec.ts": 20
+  }
+}

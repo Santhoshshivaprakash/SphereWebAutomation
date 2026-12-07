@@ -63,3 +63,7 @@ regression-results/
 # k6 load tests: account pool + run output
 /load/accounts.csv
 /load/reports/
+
+# Metrics: per-run records are pulled/written locally; the download scratch dir is temporary
+/metrics/.download/
+/metrics/ci-runs/

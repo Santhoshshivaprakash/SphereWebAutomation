@@ -63,6 +63,16 @@ jobs:
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
           ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
 
+      # Small per-run records for the workspace metrics dashboard (npm run metrics:pull).
+      - name: Upload run metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metrics-${{ github.job }}-${{ strategy.job-index }}-r${{ github.run_number }}-a${{ github.run_attempt }}
+          path: metrics/ci-runs/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

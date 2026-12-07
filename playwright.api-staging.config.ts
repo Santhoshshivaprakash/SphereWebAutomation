@@ -24,6 +24,8 @@ export default defineConfig({
     ['./reporters/excel-reporter.ts'],
     ['./reporters/brand-html-reporter.ts'],
     ['html', { open: 'never', outputFolder: 'playwright-report/api-staging' }],
+    ['./reporters/testcase-reporter.ts'], // test-case sheet (Suite | TC ID | Module | Description | Expected | Status) → test-reports/test-cases/
+    ['./reporters/metrics-reporter.ts', { project: 'sphere' }], // one record per run → metrics/runs/ (workspace dashboard)
   ],
   use: {
     baseURL: stagingBaseUrl(),
